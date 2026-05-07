@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TYPE SPRINT - FIXED</title>
+    <style>
+        :root { --neon-blue: #00f2ff; --neon-pink: #ff00ff; --neon-yellow: #fdf004; --error-red: #ff3131; }
+        * { box-sizing: border-box; touch-action: manipulation; }
+        body { margin: 0; background: #05050a; color: white; font-family: 'Courier New', monospace; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+        .hud { width: 100%; padding: 10px; display: flex; justify-content: space-around; background: #000; border-bottom: 2px solid var(--neon-pink); font-size: 0.9rem; z-index: 10; }
+        .stat { color: var(--neon-pink); font-weight: bold; }
+        #race-track { position: relative; flex-grow: 1; background: #05050a; overflow: hidden; }
+        #player-container { position: absolute; left: 50px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 5; }
+        #player-car { font-size: 3.5rem; filter: drop-shadow(0 0 10px var(--neon-blue)); }
+        #type-area { background: rgba(0, 0, 0, 0.8); border: 2px solid var(--neon-yellow); color: var(--neon-yellow); font-family: 'Courier New', monospace; font-size: 1.2rem; text-align: center; outline: none; padding: 8px; border-radius: 5px; width: 200px; }
+        #barrier { position: absolute; right: -500px; top: 30%; width: 350px; background: rgba(0, 0, 0, 0.9); border: 3px solid var(--neon-blue); padding: 20px; border-radius: 10px; box-shadow: 0 0 20px var(--neon-blue); }
+        .overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.95); z-index: 100; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+        button { background: #000; color: var(--neon-blue); border: 2px solid var(--neon-blue); padding: 15px 30px; font-size: 1.2rem; cursor: pointer; font-weight: bold; margin-top: 20px; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="hud">
+        <div>LIVES: <span id="lives-display" class="stat" style="color:var(--error-red)">7</span></div>
+        <div>PROGRESS: <span id="progress-display" class="stat">0/15</span></div>
+    </div>
+
+    <div id="race-track">
+        <div id="player-container">
+            <div id="player-car">🏎️</div>
+            <input type="text" id="type-area" placeholder="TYPE..." autocomplete="off">
+        </div>
+        
+        <div id="barrier" class="hidden">
+            <p id="sentence-text" style="font-size: 1.1rem; margin-bottom: 15px;"></p>
+            <p style="font-size: 0.8rem; color: #888;">COMPLETE THE MODAL</p>
+        </div>
+
+        <div id="start-screen" class="overlay">
+            <h1 style="color: var(--neon-yellow); font-size: 2.5rem;">TYPE SPRINT</h1>
+            <button onclick="startGame()">START RACE</button>
+        </div>
+
+        <div id="end-screen" class="overlay hidden">
+            <h1 id="end-status">CRASHED!</h1>
+            <button onclick="location.reload()">RETRY</button>
+        </div>
+    </div>
+
+    <script>
+        const db = [
+            { s: "You ____ study for the exam.", ans: "should" },
+            { s: "I ____ play the piano since I was 5.", ans: "can" },
+            { s: "We ____ not smoke here.", ans: "must" },
+            { s: "____ I go to the bathroom?", ans: "may" },
+            { s: "It ____ rain later.", ans: "might" },
+            { s: "You ____ listen to teachers.", ans: "must" },
+            { s: "She ____ not arrive on time.", ans: "might" },
+            { s: "We ____ wear uniforms.", ans: "must" },
+            { s: "You ____ eat more vegetables.", ans: "should" },
+            { s: "____ you speak English?", ans: "can" },
+            { s: "They ____ not be here yet.", ans: "might" },
+            { s: "You ____ tell the secret.", ans: "mustn't" },
+            { s: "I ____ run 10 kilometers.", ans: "can" },
+            { s: "It's cold, you ____ wear a coat.", ans: "should" },
+            { s: "____ I take your order?", ans: "may" }
+        ];
+
+        let current = 0, lives = 7, active = false, timer;
+
+        function startGame() {
+            active = true;
+            document.getElementById('start-screen').classList.add('hidden');
+            nextRound();
+        }
+
+        function nextRound() {
+            if (current >= db.length) return endGame(true);
+            if (!active) return;
+
+            const b = document.getElementById('barrier');
+            const ta = document.getElementById('type-area');
+            
+            ta.value = "";
+            ta.focus();
+            document.getElementById('sentence-text').innerText = db[current].s;
+            
+            b.classList.remove('hidden');
+            b.style.transition = 'none';
+            b.style.right = "-500px";
+            
+            setTimeout(() => {
+                if(!active) return;
+                b.style.transition = 'right 7s linear'; // 7 segundos para escribir
+                b.style.right = "80%";
+            }, 50);
+
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                if (active) { 
+                    lives--;
+                    document.getElementById('lives-display').innerText = lives;
+                    if(lives <= 0) endGame(false);
+                    else nextRound();
+                }
+            }, 7000); 
+        }
+
+        document.getElementById('type-area').oninput = (e) => {
+            if (!active) return;
+            if (e.target.value.toLowerCase().trim() === db[current].ans.toLowerCase()) {
+                clearTimeout(timer); // ANULAR MUERTE AL INSTANTE
+                const b = document.getElementById('barrier');
+                b.style.transition = 'right 0.3s ease-in';
+                b.style.right = "150%"; // Lanzar barrera lejos
+                
+                current++;
+                document.getElementById('progress-display').innerText = `${current}/15`;
+                setTimeout(() => { if (active) nextRound(); }, 400);
+            }
+        };
+
+        function endGame(win) {
+            active = false;
+            clearTimeout(timer);
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('end-status').innerText = win ? "CHAMPION!" : "CRASHED!";
+        }
+    </script>
+</body>
+</html>
